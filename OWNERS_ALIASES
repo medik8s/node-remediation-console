@@ -4,7 +4,6 @@ aliases:
   approvers:
       - batzionb
       - rawagner
-      - slintes
       - razo7
       - mshitrit
       - beekhof
@@ -21,7 +20,6 @@ aliases:
   code-reviewers:
       - batzionb
       - rawagner
-      - slintes
       - razo7
       - mshitrit
       - beekhof
@@ -34,3 +32,6 @@ aliases:
       - eemcmullan
       - JonahSussman
       - pranavgaikwad
+
+  emeritus_approvers:
+      - slintes
