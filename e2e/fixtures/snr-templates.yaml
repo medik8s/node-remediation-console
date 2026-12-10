@@ -1,0 +1,23 @@
+# Minimal SelfNodeRemediationTemplate instances so the console's remediation
+# template dropdown has selectable options during form tests. These require the
+# SelfNodeRemediationTemplate CRD to be present in the cluster (installed by
+# scripts/install-operators.sh). They are inert without the SNR controller.
+apiVersion: self-node-remediation.medik8s.io/v1alpha1
+kind: SelfNodeRemediationTemplate
+metadata:
+  name: self-node-remediation-automatic-strategy-template
+  namespace: default
+spec:
+  template:
+    spec:
+      remediationStrategy: Automatic
+---
+apiVersion: self-node-remediation.medik8s.io/v1alpha1
+kind: SelfNodeRemediationTemplate
+metadata:
+  name: self-node-remediation-resource-deletion-template
+  namespace: default
+spec:
+  template:
+    spec:
+      remediationStrategy: ResourceDeletion

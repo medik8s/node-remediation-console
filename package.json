@@ -15,7 +15,11 @@
     "lint": "eslint src && stylelint \"src/**/*.css\" --allow-empty-input",
     "test": "vitest run",
     "test:watch": "vitest",
-    "http-server": "./http-server.sh dist"
+    "http-server": "./http-server.sh dist",
+    "e2e:install": "cd e2e && npm ci",
+    "e2e:open": "cd e2e && npx cypress open",
+    "e2e:run": "cd e2e && npx cypress run",
+    "e2e:kind": "./e2e/scripts/run-e2e.sh"
   },
   "devDependencies": {
     "@babel/core": "^8.0.1",
