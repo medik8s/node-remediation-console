@@ -29,33 +29,33 @@ and simulates clicking through its actions to verify the UI behaves correctly)
 
 Cypress navigates the console at `http://localhost:9000`, while seeding and
 verifying cluster state directly with `kubectl` through custom commands
-(`cy.applyFixture`, `cy.kubectl`, `cy.patchNhcStatus`, …).
+(`cy.applyFixture`, `cy.kubectl`, …).
 
-## Test tiers & cases
+## Test suites & cases
 
-Specs live in `tests/` and are numbered by tier. Each file maps to a slice of
+Specs live in `tests/`. Each file maps to a suite covering a slice of
 the plugin surface (`src/components/**`).
 
-### Tier 1 — Smoke / deployment (`01-smoke.cy.ts`)
+### Smoke / deployment (`smoke.cy.ts`)
 Proves the dynamic plugin is served and registered.
 - Nav item **Compute → NodeHealthChecks** is injected.
 - The list route renders the plugin page.
 - Empty state renders when there are no CRs.
 - No **critical** accessibility violations on the list page.
 
-### Tier 2 — List view (`02-list.cy.ts`)
+### List view (`list.cy.ts`)
 Seeds `NodeHealthCheck` CRs and asserts the NodeHealthChecks list table.
 - A single seeded `NodeHealthCheck` renders as a row.
 - Multiple CRs render.
 - The spec-derived Remediator column renders.
 - Row kebab exposes Edit / Pause|Unpause / Delete.
 
-> Status/phase is **not** asserted in Tiers 2/5. `.status.phase` is owned by the
+> Status/phase is **not** asserted in the list or details suites. `.status.phase` is owned by the
 > NHC controller — absent on a CRD-only kind cluster and racily overwritten on a
 > real OCP cluster — so asserting it would be flaky. Real status is covered in
-> Tier 7, where a controller actually drives it.
+> the remediation suite, where a controller actually drives it.
 
-### Tier 3 — Create via form view (`03-create-form.cy.ts`)
+### Create via form view (`create-form.cy.ts`)
 Form-interaction coverage.
 - Form sections render (name, Selector, Remediation template, health threshold).
 - Escalating-remediations toggle is present (`useEscalating`).
@@ -64,14 +64,14 @@ Form-interaction coverage.
   validation rules are unit-tested in
   `src/data/__tests__/validationSchema.test.ts`.
 
-### Tier 4 — YAML view (`04-create-yaml.cy.ts`)
+### YAML view (`create-yaml.cy.ts`)
 - Switch to YAML view and confirm the editor renders.
 
-### Tier 5 — Details view (`05-details.cy.ts`)
+### Details view (`details.cy.ts`)
 - Details page renders for a seeded CR.
 - YAML tab renders an editor.
 
-### Tier 6 — Actions & modals (`06-actions.cy.ts`)
+### Actions & modals (`actions.cy.ts`)
 Each action opens a modal and mutates the CR.
 - **Pause** writes `spec.pauseRequests`.
 - **Unpause** clears pause requests.
@@ -79,9 +79,10 @@ Each action opens a modal and mutates the CR.
 - **Edit** navigates to the pre-filled edit page.
 - **Delete** removes the CR from the cluster and the list.
 
-### Tier 7 — Real remediation (opt-in) (`07-remediation.cy.ts`)
-Requires the NHC + SNR operators running and a node made unhealthy 
-(e.g. `medik8s/tools` `make dev-simulate-failure`). Gated behind 
+### Real remediation (opt-in) (`remediation.cy.ts`)
+Requires the NHC + SNR operators running and a node made unhealthy. CI and
+the one-shot runner use `prepare-remediation.sh` to create the NHC, stop kubelet
+on one kind worker, and wait for a **Remediating** status. Gated behind
 `CYPRESS_RUN_REMEDIATION=true`.
 - UI shows a **Remediating** status for an unhealthy node.
 - Details page links to the created remediation resource.
@@ -92,9 +93,11 @@ Requires the NHC + SNR operators running and a node made unhealthy
 
 - **`kind-e2e`** — runs on every push / PR. Creates a kind cluster, installs the
   CRDs, builds and serves the plugin, starts the console, and
-  runs Tiers 1–6. Screenshots and the plugin log are uploaded on failure.
+  runs the UI suites. Screenshots and the plugin log are uploaded on failure.
 - **`kind-e2e-remediation`** — opt-in via `workflow_dispatch` input
-  `run_remediation`. Installs OLM + the NHC and SNR operators and runs Tier 7.
+  `run_remediation`. Installs OLM + the NHC and SNR operators, prepares a real
+  unhealthy-node state, runs the remediation suite, and uploads screenshots and
+  the plugin log on failure.
 
 ## Layout
 
@@ -111,24 +114,26 @@ e2e/
 │   └── snr-templates.yaml
 ├── support/
 │   ├── e2e.ts                # global hooks + cleanup
-│   ├── commands.ts           # kubectl/applyFixture/patchNhcStatus commands
+│   ├── commands.ts           # kubectl/applyFixture cleanup commands
 │   └── selectors.ts          # data-test selectors mirrored from src/
 ├── scripts/
 │   ├── kind-config.yaml
 │   ├── setup-cluster.sh
 │   ├── install-operators.sh
+│   ├── prepare-remediation.sh  # opt-in NHC + unhealthy-node setup
+│   ├── recover-remediation.sh
 │   ├── deploy-plugin.sh
 │   ├── start-console.sh      # kind-specific console bridge
 │   ├── run-e2e.sh            # one-shot orchestrator
 │   └── teardown.sh
 └── tests/
-    ├── 01-smoke.cy.ts
-    ├── 02-list.cy.ts
-    ├── 03-create-form.cy.ts
-    ├── 04-create-yaml.cy.ts
-    ├── 05-details.cy.ts
-    ├── 06-actions.cy.ts
-    └── 07-remediation.cy.ts    # optional; CYPRESS_RUN_REMEDIATION=true
+    ├── smoke.cy.ts
+    ├── list.cy.ts
+    ├── create-form.cy.ts
+    ├── create-yaml.cy.ts
+    ├── details.cy.ts
+    ├── actions.cy.ts
+    └── remediation.cy.ts       # optional; CYPRESS_RUN_REMEDIATION=true
 ```
 
 ## Notes & caveats
@@ -156,10 +161,11 @@ Run the suite against your cluster. Two paths are covered:
 - **[Path B — OpenShift (OCP)](#path-b--openshift-ocp)** — run against a real OCP
   cluster, with the operators already installed.
 
-> ### ⚠️ Read this first — the cleanup is destructive
-> The global hook in `support/e2e.ts` runs
-> `kubectl/oc delete nodehealthcheck --all` **after every test**. On a shared or
-> real cluster this deletes *all* your `NodeHealthCheck` objects.
+> ### Cleanup behavior
+> The global hook in `support/e2e.ts` deletes only NodeHealthChecks labeled
+> `node-remediation-console-e2e=true` — the standard UI fixture objects. The
+> real-remediation fixture is intentionally excluded so it survives between its
+> tests, and the one-shot runner removes it when restoring the worker.
 
 ### Prerequisites
 
@@ -188,7 +194,7 @@ The suite needs these three things running:
 |----------|---------|---------|
 | `CYPRESS_BASE_URL` | `http://localhost:9000` | console URL Cypress drives |
 | `CYPRESS_KUBECTL` | `kubectl` | CLI used for cluster seeding/asserts (set to `oc` on OCP) |
-| `CYPRESS_RUN_REMEDIATION` | `false` | enable Tier 7 |
+| `CYPRESS_RUN_REMEDIATION` | `false` | enable the remediation suite |
 | `CONSOLE_IMAGE` | `quay.io/openshift/origin-console:latest` | console bridge image |
 | `CONSOLE_PORT` | `9000` | console port |
 | `PLUGIN_PORT` | `9001` | plugin asset port |
@@ -207,7 +213,7 @@ The fully scripted path, matching CI. A single command does everything:
 DELETE_CLUSTER=true ./e2e/scripts/run-e2e.sh
 
 # Run only specific specs:
-SPEC='tests/01-smoke.cy.ts,tests/02-list.cy.ts' ./e2e/scripts/run-e2e.sh
+SPEC='tests/smoke.cy.ts,tests/list.cy.ts' ./e2e/scripts/run-e2e.sh
 ```
 
 #### Or step by step
@@ -238,16 +244,18 @@ npm run e2e:run           # headless, all specs
 DELETE_CLUSTER=true ./e2e/scripts/teardown.sh  # also delete the kind cluster
 ```
 
-#### Including Tier 7 on kind
+#### Including the remediation suite on kind
 
-Tier 7 needs the actual NHC + SNR operators via OLM bundles
-(`operator-sdk` must be on your `PATH`):
+The remediation suite needs the actual NHC + SNR operators via OLM bundles
+(`operator-sdk` must be on your `PATH`). The one-shot runner automatically
+applies the dedicated NHC, stops kubelet on one worker, waits until it is being
+remediated, and restarts kubelet during cleanup:
 
 ```bash
 MODE=operators \
 NHC_BUNDLE_IMG=quay.io/medik8s/node-healthcheck-operator-bundle:latest \
 SNR_BUNDLE_IMG=quay.io/medik8s/self-node-remediation-operator-bundle:latest \
-SPEC=tests/07-remediation.cy.ts \
+SPEC=tests/remediation.cy.ts \
 CYPRESS_RUN_REMEDIATION=true \
 ./e2e/scripts/run-e2e.sh
 ```
@@ -261,7 +269,7 @@ OpenShift monitoring stack, so you use the **repo's own** `start-console.sh`
 
 - Install the **Node Health Check Operator** from OperatorHub.
 - Optionally install **Self Node Remediation** so the remediation-template
-  dropdown (Tier 3) has selectable options.
+  dropdown (create-form suite) has selectable options.
 
 **2. Terminal 1 — serve the plugin on :9001**
 
@@ -293,7 +301,7 @@ export CYPRESS_KUBECTL=oc
 export CYPRESS_BASE_URL=http://localhost:9000
 
 npm run e2e:open
-# or headless — Tiers 1-6 are all safe on a live cluster; Tier 7 self-skips
+# or headless — UI suites are all safe on a live cluster; remediation self-skips
 # unless CYPRESS_RUN_REMEDIATION=true:
 npm run e2e:run
 ```

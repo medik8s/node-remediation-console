@@ -41,9 +41,11 @@ const StatusField: React.FC<
   const { t } = useNodeHealthCheckTranslation();
   const [{ value: status }, , { setValue: setStatus }] =
     useField<UnhealthyConditionStatus>(name);
+  // Options depend only on `type`; `status` must not be a dependency, otherwise
+  // every status change hands this effect a new `statusOptions` identity.
   const statusOptions = React.useMemo<SelectItem[]>(() => {
     return getStatusOptions(type);
-  }, [type, status]);
+  }, [type]);
 
   React.useEffect(() => {
     //handle switching to a type that doesn't support the current status

@@ -2,13 +2,13 @@
 import { routes, selectors, actionText } from "../support/selectors";
 
 /**
- * Tier 6 — Actions & modals.
+ * Actions and modals suite.
  *
- * Highest-value UI tier: pause / unpause / edit-pause-reasons / delete each
+ * Highest-value UI suite: pause / unpause / edit-pause-reasons / delete each
  * open a modal, mutate the CR, and update the list. Assertions verify both the
  * UI and the resulting cluster state.
  */
-describe("Tier 6 — actions & modals", () => {
+describe("Actions and modals", () => {
   const name = "nhc-e2e-basic";
 
   const openRowMenu = () => {
@@ -19,7 +19,7 @@ describe("Tier 6 — actions & modals", () => {
   };
 
   beforeEach(() => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     cy.applyFixture("nhc-basic.yaml");
   });
 
@@ -37,7 +37,7 @@ describe("Tier 6 — actions & modals", () => {
   });
 
   it("unpauses a paused NodeHealthCheck", () => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     cy.applyFixture("nhc-paused.yaml");
     cy.visit(routes.list);
     cy.waitForConsole();
@@ -54,7 +54,7 @@ describe("Tier 6 — actions & modals", () => {
   });
 
   it("edits pause reasons", () => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     cy.applyFixture("nhc-paused.yaml");
     cy.visit(routes.list);
     cy.waitForConsole();

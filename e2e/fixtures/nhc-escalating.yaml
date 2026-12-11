@@ -1,6 +1,8 @@
 apiVersion: remediation.medik8s.io/v1alpha1
 kind: NodeHealthCheck
 metadata:
+  labels:
+    node-remediation-console-e2e: "true"
   name: nhc-e2e-escalating
 spec:
   minHealthy: "51%"

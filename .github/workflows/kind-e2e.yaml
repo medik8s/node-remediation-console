@@ -12,12 +12,12 @@ on:
   workflow_dispatch:
     inputs:
       run_remediation:
-        description: "Run Tier 7 real-remediation tests (requires operator bundles)"
+        description: "Run real-remediation tests (requires operator bundles)"
         type: boolean
         default: false
 
 jobs:
-  # Fast UI tiers (1-7): kind + CRDs only, no operators/controllers.
+  # Fast UI suites: kind + CRDs only, no operators/controllers.
   kind-e2e:
     name: UI e2e (kind, CRDs only)
     runs-on: ubuntu-24.04
@@ -60,7 +60,7 @@ jobs:
         working-directory: e2e
         run: npm ci
 
-      - name: Run Cypress (Tiers 1-6)
+      - name: Run Cypress (UI suites)
         working-directory: e2e
         env:
           CYPRESS_BASE_URL: http://localhost:9000
@@ -80,7 +80,7 @@ jobs:
         if: always()
         run: ./e2e/scripts/teardown.sh
 
-  # Opt-in heavy job: installs OLM + NHC + SNR operators and runs Tier 7.
+  # Opt-in heavy job: installs OLM + NHC + SNR operators and runs the remediation suite.
   kind-e2e-remediation:
     name: Remediation e2e (kind + operators)
     if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_remediation }}
@@ -129,12 +129,25 @@ jobs:
         working-directory: e2e
         run: npm ci
 
-      - name: Run Cypress (Tier 7)
+      - name: Prepare real remediation state
+        run: ./e2e/scripts/prepare-remediation.sh
+
+      - name: Run Cypress (remediation suite)
         working-directory: e2e
         env:
           CYPRESS_BASE_URL: http://localhost:9000
           CYPRESS_RUN_REMEDIATION: "true"
-        run: npx cypress run --spec tests/07-remediation.cy.ts
+        run: npx cypress run --spec tests/remediation.cy.ts
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-remediation-artifacts
+          path: |
+            e2e/cypress/screenshots
+            e2e/plugin-server.log
+          if-no-files-found: ignore
 
       - name: Teardown
         if: always()

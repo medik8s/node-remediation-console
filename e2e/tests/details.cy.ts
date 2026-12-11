@@ -2,18 +2,18 @@
 import { routes, selectors } from "../support/selectors";
 
 /**
- * Tier 5 — Details view.
+ * Details view suite.
  *
  * Seeds a CR and asserts the details page and its YAML tab render.
  *
- * Status/phase is not asserted here (controller-owned — see the note in Tier 2);
- * real status is covered in Tier 7.
+ * Status/phase is not asserted here (controller-owned — see the note in the
+ * list view suite); real status is covered in the remediation suite.
  */
-describe("Tier 5 — details view", () => {
+describe("Details view", () => {
   const name = "nhc-e2e-basic";
 
   beforeEach(() => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     cy.applyFixture("nhc-basic.yaml");
   });
 

@@ -2,7 +2,7 @@
 import { routes, selectors, actionText } from "../support/selectors";
 
 /**
- * Tier 2 — List view.
+ * List view suite.
  *
  * Seeds NodeHealthCheck CRs directly in the cluster and asserts the table
  * renders them, the (spec-derived) Remediator column, and the row actions.
@@ -10,11 +10,11 @@ import { routes, selectors, actionText } from "../support/selectors";
  * Status/phase is deliberately NOT asserted here: `.status.phase` is owned by
  * the NHC controller, so it is absent on a CRD-only kind cluster and racily
  * overwritten on a real OCP cluster — asserting it would be flaky. Real status
- * is covered in Tier 7 (with a controller actually driving it).
+ * is covered in the remediation suite (with a controller actually driving it).
  */
-describe("Tier 2 — list view", () => {
+describe("List view", () => {
   beforeEach(() => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
   });
 
   it("renders a seeded NodeHealthCheck as a table row", () => {

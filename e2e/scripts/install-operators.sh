@@ -2,11 +2,11 @@
 # Install the CRDs (and optionally the operators) the console plugin needs.
 #
 # Two modes:
-#   MODE=crd       (default) Apply only the CRDs required for the UI tiers
+#   MODE=crd       (default) Apply only the CRDs required for the UI suites
 #                  (NodeHealthCheck + SelfNodeRemediationTemplate). Fast, no
 #                  controllers. Status fields are simulated by the specs.
 #   MODE=operators Install OLM + the NHC and SNR operators via bundles so real
-#                  remediation status is produced (needed for Tier 7).
+#                  remediation status is produced (needed for remediation suite).
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

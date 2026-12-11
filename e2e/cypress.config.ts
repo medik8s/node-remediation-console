@@ -11,6 +11,8 @@ export default defineConfig({
   // Keep artifacts small and CI-friendly.
   video: false,
   screenshotOnRunFailure: true,
+  numTestsKeptInMemory: 0,
+  experimentalMemoryManagement: true,
   defaultCommandTimeout: 30000,
   requestTimeout: 30000,
   responseTimeout: 30000,
@@ -29,7 +31,6 @@ export default defineConfig({
       config.env.KUBECTL = config.env.KUBECTL || "kubectl";
       config.env.NHC_GVK =
         "remediation.medik8s.io~v1alpha1~NodeHealthCheck";
-      // Tier 7 (real remediation) is opt-in: only runs when an operator is
       // actually installed in the cluster.
       config.env.RUN_REMEDIATION =
         config.env.RUN_REMEDIATION ?? false;

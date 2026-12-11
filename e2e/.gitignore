@@ -7,3 +7,4 @@ videos/
 downloads/
 results/
 *.log
+.remediation-node

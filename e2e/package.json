@@ -6,7 +6,7 @@
   "scripts": {
     "cypress:open": "cypress open",
     "cypress:run": "cypress run",
-    "test:smoke": "cypress run --spec 'tests/01-smoke.cy.ts,tests/02-list.cy.ts'",
+    "test:smoke": "cypress run --spec 'tests/smoke.cy.ts,tests/list.cy.ts'",
     "test:all": "cypress run",
     "lint": "tsc --noEmit -p tsconfig.json"
   },

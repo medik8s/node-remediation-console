@@ -23,8 +23,8 @@ declare global {
       applyFixture(fixture: string): Chainable<Cypress.Exec>;
       /** Delete a NodeHealthCheck by name (ignores not-found). */
       deleteNhc(name: string): Chainable<Cypress.Exec>;
-      /** Delete every NodeHealthCheck in the cluster (test cleanup). */
-      deleteAllNhc(): Chainable<Cypress.Exec>;
+      /** Delete NodeHealthChecks owned by the standard UI fixtures. */
+      deleteTestNhc(): Chainable<Cypress.Exec>;
       /** Assert the console plugin finished loading (no generic error page). */
       waitForConsole(): void;
     }
@@ -47,15 +47,19 @@ Cypress.Commands.add("deleteNhc", (name: string) => {
   );
 });
 
-Cypress.Commands.add("deleteAllNhc", () => {
-  return cy.exec(`${kubectl()} delete nodehealthcheck --all --ignore-not-found`, {
-    failOnNonZeroExit: false,
-  });
+Cypress.Commands.add("deleteTestNhc", () => {
+  return cy.exec(
+    `${kubectl()} delete nodehealthcheck --selector node-remediation-console-e2e=true --ignore-not-found`,
+    { failOnNonZeroExit: false }
+  );
 });
 
 Cypress.Commands.add("waitForConsole", () => {
+  // Wait for the console application shell and its page title.
+  cy.get("main, [role='main']", { timeout: 60000 }).should("be.visible");
+  cy.title({ timeout: 60000 }).should("not.be.empty");
+
   // The console renders an error boundary / 404 when the plugin fails to load.
-  cy.get("body", { timeout: 60000 }).should("exist");
   cy.contains(/Oh no! Something went wrong|Page Not Found|404/i).should(
     "not.exist"
   );

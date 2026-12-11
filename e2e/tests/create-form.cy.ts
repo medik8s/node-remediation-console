@@ -2,20 +2,20 @@
 import { routes, selectors } from "../support/selectors";
 
 /**
- * Tier 3 — Create flow (form view).
+ * Create flow (form view) suite.
  *
  * Exercises the form-view create page: that its sections render, the escalating
  * toggle and remediation-template section are present, and that validation is
  * wired (invalid input blocks submission).
  *
- * The authoritative "create round-trips to a CR" assertion lives in Tier 4
- * (YAML view): a full form submit requires valid values for several fields
+ * The authoritative "create round-trips to a CR" assertion lives in the
+ * YAML-view suite: a full form submit requires valid values for several fields
  * (name, a node selector with >=1 entry, a resolved remediation-template
  * instance, health threshold), and the node selector is a label autocomplete
  * tied to real cluster node labels — too brittle to drive reliably here.
  * Exhaustive rule coverage is in src/data/__tests__/validationSchema.test.ts.
  */
-describe("Tier 3 — create via form view", () => {
+describe("Create via form view", () => {
   const ensureFormView = () => {
     cy.contains("button, label", /Form view/i).then(($btn) => {
       if ($btn.length) cy.wrap($btn).first().click({ force: true });
@@ -23,7 +23,7 @@ describe("Tier 3 — create via form view", () => {
   };
 
   beforeEach(() => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     // Ensure remediation-template instances exist for the template section.
     cy.applyFixture("snr-templates.yaml");
     cy.visit(routes.create);

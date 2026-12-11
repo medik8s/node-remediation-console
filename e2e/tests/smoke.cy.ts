@@ -2,13 +2,13 @@
 import { routes, selectors } from "../support/selectors";
 
 /**
- * Tier 1 — Smoke / deployment.
+ * Smoke and deployment suite.
  *
  * Proves the dynamic plugin is served, registered by the console bridge, and
  * that its routes render the plugin's own pages (not a generic console
  * fallback / error boundary).
  */
-describe("Tier 1 — plugin smoke", () => {
+describe("Plugin smoke", () => {
   it("registers the Compute → NodeHealthChecks nav item", () => {
     cy.visit("/");
     cy.waitForConsole();
@@ -31,7 +31,7 @@ describe("Tier 1 — plugin smoke", () => {
   });
 
   it("shows an empty state when no NodeHealthChecks exist", () => {
-    cy.deleteAllNhc();
+    cy.deleteTestNhc();
     cy.visit(routes.list);
     cy.waitForConsole();
     cy.get(`${selectors.emptyMessage}, .pf-v6-c-empty-state`, {
