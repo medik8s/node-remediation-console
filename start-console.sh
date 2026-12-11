@@ -2,9 +2,12 @@
 
 set -euo pipefail
 
-CONSOLE_IMAGE=${CONSOLE_IMAGE:="quay.io/openshift/origin-console:4.22"}
+CONSOLE_IMAGE=${CONSOLE_IMAGE:="quay.io/openshift/origin-console:latest"}
 CONSOLE_PORT=${CONSOLE_PORT:=9000}
 PLUGIN_NAME=node-remediation-console-plugin
+CONSOLE_PLATFORM=${CONSOLE_PLATFORM-}
+PLATFORM_FLAG=${CONSOLE_PLATFORM:+--platform=$CONSOLE_PLATFORM}
+
 echo "Starting local OpenShift console..."
 
 BRIDGE_USER_AUTH="disabled"
@@ -21,17 +24,25 @@ echo "API Server: $BRIDGE_K8S_MODE_OFF_CLUSTER_ENDPOINT"
 echo "Console Image: $CONSOLE_IMAGE"
 echo "Console URL: http://localhost:${CONSOLE_PORT}"
 
-# Prefer podman if installed. Otherwise, fall back to docker.
-if [ -x "$(command -v podman)" ]; then
-    if [ "$(uname -s)" = "Linux" ]; then
-        # Use host networking on Linux since host.containers.internal is unreachable in some environments.
-        BRIDGE_PLUGINS="${PLUGIN_NAME}=http://localhost:9001"
-        podman run --pull always --rm --network=host --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
-    else
-        BRIDGE_PLUGINS="${PLUGIN_NAME}=http://host.containers.internal:9001"
-        podman run --pull always --rm -p "$CONSOLE_PORT":9000 --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
-    fi
+# Choose the container runtime. Honor CONTAINER_RUNTIME if set; otherwise prefer
+# podman, falling back to docker.
+RUNTIME="${CONTAINER_RUNTIME:-}"
+if [ -z "${RUNTIME}" ]; then
+    if [ -x "$(command -v podman)" ]; then RUNTIME="podman"; else RUNTIME="docker"; fi
+fi
+echo "Runtime: ${RUNTIME} (platform: ${CONSOLE_PLATFORM:-native})"
+
+if [ "$(uname -s)" = "Linux" ]; then
+    # Host networking on Linux
+    BRIDGE_PLUGINS="${PLUGIN_NAME}=http://localhost:9001"
+    ${RUNTIME} run --pull always --rm ${PLATFORM_FLAG} --network=host --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
 else
-    BRIDGE_PLUGINS="${PLUGIN_NAME}=http://host.docker.internal:9001"
-    docker run --pull always --rm -p "$CONSOLE_PORT":9000 --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
+    # macOS: reach the host plugin server via the runtime's host-gateway alias.
+    if [ "${RUNTIME}" = "podman" ]; then
+        BRIDGE_PLUGINS="${PLUGIN_NAME}=http://host.containers.internal:9001"
+        ${RUNTIME} run --pull always --rm ${PLATFORM_FLAG} -p "$CONSOLE_PORT":9000 --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
+    else
+        BRIDGE_PLUGINS="${PLUGIN_NAME}=http://host.docker.internal:9001"
+        ${RUNTIME} run --pull always --rm ${PLATFORM_FLAG} -p "$CONSOLE_PORT":9000 --env-file <(set | grep BRIDGE) $CONSOLE_IMAGE
+    fi
 fi

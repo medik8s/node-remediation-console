@@ -1,0 +1,154 @@
+name: Kind E2E
+on:
+  push:
+    branches:
+      - main
+      - release-*
+  pull_request:
+    branches:
+      - main
+      - release-*
+  # Allow running the heavier remediation job on demand.
+  workflow_dispatch:
+    inputs:
+      run_remediation:
+        description: "Run real-remediation tests (requires operator bundles)"
+        type: boolean
+        default: false
+
+jobs:
+  # Fast UI suites: kind + CRDs only, no operators/controllers.
+  kind-e2e:
+    name: UI e2e (kind, CRDs only)
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: nrc-e2e
+          config: e2e/scripts/kind-config.yaml
+          wait: 180s
+
+      - name: Install CRDs + sample templates
+        env:
+          MODE: crd
+        run: ./e2e/scripts/install-operators.sh
+
+      - name: Build & serve plugin
+        run: ./e2e/scripts/deploy-plugin.sh
+
+      - name: Start console bridge
+        env:
+          CONSOLE_IMAGE: quay.io/openshift/origin-console:latest
+        run: ./e2e/scripts/start-console.sh
+
+      - name: Install e2e dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Run Cypress (UI suites)
+        working-directory: e2e
+        env:
+          CYPRESS_BASE_URL: http://localhost:9000
+        run: npx cypress run
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-artifacts
+          path: |
+            e2e/cypress/screenshots
+            e2e/plugin-server.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        run: ./e2e/scripts/teardown.sh
+
+  # Opt-in heavy job: installs OLM + NHC + SNR operators and runs the remediation suite.
+  kind-e2e-remediation:
+    name: Remediation e2e (kind + operators)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_remediation }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Create kind cluster
+        uses: helm/kind-action@v1
+        with:
+          cluster_name: nrc-e2e
+          config: e2e/scripts/kind-config.yaml
+          wait: 180s
+
+      - name: Install operator-sdk
+        run: |
+          curl -sSLo operator-sdk https://github.com/operator-framework/operator-sdk/releases/latest/download/operator-sdk_linux_amd64
+          chmod +x operator-sdk && sudo mv operator-sdk /usr/local/bin/
+
+      - name: Install OLM + operators
+        env:
+          MODE: operators
+          NHC_BUNDLE_IMG: ${{ vars.NHC_BUNDLE_IMG }}
+          SNR_BUNDLE_IMG: ${{ vars.SNR_BUNDLE_IMG }}
+        run: ./e2e/scripts/install-operators.sh
+
+      - name: Build & serve plugin
+        run: ./e2e/scripts/deploy-plugin.sh
+
+      - name: Start console bridge
+        run: ./e2e/scripts/start-console.sh
+
+      - name: Install e2e dependencies
+        working-directory: e2e
+        run: npm ci
+
+      - name: Prepare real remediation state
+        run: ./e2e/scripts/prepare-remediation.sh
+
+      - name: Run Cypress (remediation suite)
+        working-directory: e2e
+        env:
+          CYPRESS_BASE_URL: http://localhost:9000
+          CYPRESS_RUN_REMEDIATION: "true"
+        run: npx cypress run --spec tests/remediation.cy.ts
+
+      - name: Upload artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-remediation-artifacts
+          path: |
+            e2e/cypress/screenshots
+            e2e/plugin-server.log
+          if-no-files-found: ignore
+
+      - name: Teardown
+        if: always()
+        run: ./e2e/scripts/teardown.sh

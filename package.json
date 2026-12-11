@@ -15,7 +15,12 @@
     "lint": "eslint src && stylelint \"src/**/*.css\" --allow-empty-input",
     "test": "vitest run",
     "test:watch": "vitest",
-    "http-server": "./http-server.sh dist"
+    "http-server": "./http-server.sh dist",
+    "e2e:install": "npm ci && cd e2e && npm ci",
+    "e2e:open": "cd e2e && npx cypress open",
+    "e2e:run": "./e2e/scripts/run-with-watchdog.sh",
+    "e2e:run:raw": "cd e2e && npx cypress run",
+    "e2e:kind": "./e2e/scripts/run-e2e.sh"
   },
   "devDependencies": {
     "@babel/core": "^8.0.1",
