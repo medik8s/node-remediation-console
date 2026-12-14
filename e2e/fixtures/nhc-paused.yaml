@@ -1,0 +1,23 @@
+apiVersion: remediation.medik8s.io/v1alpha1
+kind: NodeHealthCheck
+metadata:
+  labels:
+    node-remediation-console-e2e: "true"
+  name: nhc-e2e-paused
+spec:
+  minHealthy: "51%"
+  pauseRequests:
+    - "e2e: investigating cluster upgrade"
+  selector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/worker
+        operator: Exists
+  remediationTemplate:
+    apiVersion: self-node-remediation.medik8s.io/v1alpha1
+    kind: SelfNodeRemediationTemplate
+    name: self-node-remediation-automatic-strategy-template
+    namespace: default
+  unhealthyConditions:
+    - type: Ready
+      status: "False"
+      duration: 300s

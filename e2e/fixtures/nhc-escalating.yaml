@@ -1,0 +1,31 @@
+apiVersion: remediation.medik8s.io/v1alpha1
+kind: NodeHealthCheck
+metadata:
+  labels:
+    node-remediation-console-e2e: "true"
+  name: nhc-e2e-escalating
+spec:
+  minHealthy: "51%"
+  selector:
+    matchExpressions:
+      - key: node-role.kubernetes.io/worker
+        operator: Exists
+  escalatingRemediations:
+    - order: 1
+      timeout: 300s
+      remediationTemplate:
+        apiVersion: self-node-remediation.medik8s.io/v1alpha1
+        kind: SelfNodeRemediationTemplate
+        name: self-node-remediation-resource-deletion-template
+        namespace: default
+    - order: 2
+      timeout: 600s
+      remediationTemplate:
+        apiVersion: self-node-remediation.medik8s.io/v1alpha1
+        kind: SelfNodeRemediationTemplate
+        name: self-node-remediation-automatic-strategy-template
+        namespace: default
+  unhealthyConditions:
+    - type: Ready
+      status: "False"
+      duration: 300s

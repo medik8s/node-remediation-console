@@ -19,6 +19,7 @@ const YamlEditorField: React.FC<{
     React.useState<monaco.editor.ITextModel>();
   React.useEffect(() => {
     //workaround for ResourceYAMLEditor not exposing onChange
+    let contentSub: monaco.IDisposable | null = null;
     let interval = setInterval(() => {
       if (
         window.monaco &&
@@ -27,7 +28,7 @@ const YamlEditorField: React.FC<{
       ) {
         const model = window.monaco.editor.getModels()[0];
         setMonacoModel(model);
-        model.onDidChangeContent(() => {
+        contentSub = model.onDidChangeContent(() => {
           setValue(model.getValue());
         });
         clearInterval(interval);
@@ -38,6 +39,10 @@ const YamlEditorField: React.FC<{
       if (interval) {
         clearInterval(interval);
         interval = null;
+      }
+      if (contentSub) {
+        contentSub.dispose();
+        contentSub = null;
       }
     };
   }, []);
