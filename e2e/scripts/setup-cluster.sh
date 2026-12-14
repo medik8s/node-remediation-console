@@ -23,4 +23,9 @@ else
 fi
 
 kubectl cluster-info --context "kind-${CLUSTER_NAME}"
-kubectl get nodes
+
+kubectl label node \
+  --selector='!node-role.kubernetes.io/control-plane' \
+  node-role.kubernetes.io/worker= \
+  --overwrite
+kubectl get nodes --show-labels

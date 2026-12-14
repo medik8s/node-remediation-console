@@ -15,7 +15,7 @@ KUBECTL="${KUBECTL:-kubectl}"
 
 # Route every kubectl call through the configured cluster CLI (oc on OpenShift).
 kubectl() {
-  "${KUBECTL}" "$@"
+  command "${KUBECTL}" "$@"
 }
 
 # CRD sources. Pin these to the operator versions you test against. They can be

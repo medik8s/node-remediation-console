@@ -43,6 +43,9 @@ jobs:
           config: e2e/scripts/kind-config.yaml
           wait: 180s
 
+      - name: Label kind workers
+        run: ./e2e/scripts/setup-cluster.sh
+
       - name: Install CRDs + sample templates
         env:
           MODE: crd
@@ -106,6 +109,9 @@ jobs:
           cluster_name: nrc-e2e
           config: e2e/scripts/kind-config.yaml
           wait: 180s
+
+      - name: Label kind workers
+        run: ./e2e/scripts/setup-cluster.sh
 
       - name: Install operator-sdk
         run: |
