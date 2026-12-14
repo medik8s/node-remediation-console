@@ -50,6 +50,7 @@ while [ "$#" -gt 0 ]; do
 done
 
 SPEC_LIST=()
+EXCLUDED_SPECS=()
 if [ -n "${SPECS:-}" ]; then
   # shellcheck disable=SC2206
   SPEC_LIST=(${SPECS})
@@ -57,8 +58,20 @@ elif [ -n "${SELECTED_SPECS}" ]; then
   IFS=',' read -r -a SPEC_LIST <<<"${SELECTED_SPECS}"
 else
   for f in tests/*.cy.ts; do
-    [ -e "$f" ] && SPEC_LIST+=("$f")
+    [ -e "$f" ] || continue
+    if [[ "$f" == "tests/remediation.cy.ts" &&
+          "${CYPRESS_RUN_REMEDIATION:-false}" != "true" ]]; then
+      EXCLUDED_SPECS+=("$f")
+      continue
+    fi
+    SPEC_LIST+=("$f")
   done
+fi
+
+if [ "${#EXCLUDED_SPECS[@]}" -gt 0 ]; then
+  echo ""
+  echo "Opt-in spec excluded: ${EXCLUDED_SPECS[*]}"
+  echo "Set CYPRESS_RUN_REMEDIATION=true to include it in default discovery."
 fi
 
 mtime() { stat -f %m "$1" 2>/dev/null || stat -c %Y "$1" 2>/dev/null || echo 0; }
@@ -108,6 +121,8 @@ run_spec_once() {
 
 FAILED_SPECS=()
 STUCK_SPECS=()
+PASSED_SPECS=()
+PROCESSED_SPECS=()
 
 for spec in "${SPEC_LIST[@]}"; do
   echo ""
@@ -127,17 +142,27 @@ for spec in "${SPEC_LIST[@]}"; do
     [ "${result}" -ne 124 ] && break
   done
 
+  PROCESSED_SPECS+=("${spec}")
+
   if [ "${result}" -eq 124 ]; then
     STUCK_SPECS+=("${spec}")
+    echo "SPEC RESULT: STUCK ${spec}"
   elif [ "${result}" -ne 0 ]; then
     FAILED_SPECS+=("${spec}")
+    echo "SPEC RESULT: FAIL ${spec}"
+  else
+    PASSED_SPECS+=("${spec}")
+    echo "SPEC RESULT: PASS ${spec}"
   fi
 done
 
 echo ""
 echo "================================================================"
 echo "SUITE SUMMARY"
-echo "  total specs : ${#SPEC_LIST[@]}"
+echo "  active specs : ${#SPEC_LIST[@]}"
+echo "  processed    : ${#PROCESSED_SPECS[@]}/${#SPEC_LIST[@]}"
+echo "  passed       : ${#PASSED_SPECS[@]} ${PASSED_SPECS[*]:-}"
+echo "  excluded     : ${#EXCLUDED_SPECS[@]} ${EXCLUDED_SPECS[*]:-}"
 echo "  failed      : ${#FAILED_SPECS[@]} ${FAILED_SPECS[*]:-}"
 echo "  stuck (gave up after retries): ${#STUCK_SPECS[@]} ${STUCK_SPECS[*]:-}"
 echo "================================================================"

@@ -27,6 +27,14 @@ export default defineConfig({
     fixturesFolder: "fixtures",
     experimentalRunAllSpecs: true,
     setupNodeEvents(on, config) {
+      // Print high-level test progress to stdout in headless runs.
+      on("task", {
+        log(message: string) {
+          console.log(`    [step] ${message}`);
+          return null;
+        },
+      });
+
       // Surface env defaults so specs can read them via Cypress.env(...).
       config.env.KUBECTL = config.env.KUBECTL || "kubectl";
       config.env.NHC_GVK =

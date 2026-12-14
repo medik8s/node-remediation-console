@@ -36,14 +36,14 @@ verifying cluster state directly with `kubectl` through custom commands
 Specs live in `tests/`. Each file maps to a suite covering a slice of
 the plugin surface (`src/components/**`).
 
-### Smoke / deployment (`smoke.cy.ts`)
+### Smoke / deployment (`smoke.cy.ts`, 1 test)
 Proves the dynamic plugin is served and registered.
 - Nav item **Compute → NodeHealthChecks** is injected.
 - The list route renders the plugin page.
 - Empty state renders when there are no CRs.
 - No **critical** accessibility violations on the list page.
 
-### List view (`list.cy.ts`)
+### List view (`list.cy.ts`, 4 tests)
 Seeds `NodeHealthCheck` CRs and asserts the NodeHealthChecks list table.
 - A single seeded `NodeHealthCheck` renders as a row.
 - Multiple CRs render.
@@ -55,23 +55,23 @@ Seeds `NodeHealthCheck` CRs and asserts the NodeHealthChecks list table.
 > real OCP cluster — so asserting it would be flaky. Real status is covered in
 > the remediation suite, where a controller actually drives it.
 
-### Create via form view (`create-form.cy.ts`)
+### Create via form view (`create-form.cy.ts`, 1 test)
 Form-interaction coverage.
 - Form sections render (name, Selector, Remediation template, health threshold).
 - Escalating-remediations toggle is present (`useEscalating`).
 - Remediation-template section renders.
-- Validation wiring: clearing the required name blocks submission. Exhaustive
-  validation rules are unit-tested in
+- Validation wiring: entering an invalid name marks the field invalid and keeps
+  the create action disabled. Exhaustive validation rules are unit-tested in
   `src/data/__tests__/validationSchema.test.ts`.
 
-### YAML view (`create-yaml.cy.ts`)
+### YAML view (`create-yaml.cy.ts`, 1 test)
 - Switch to YAML view and confirm the editor renders.
 
-### Details view (`details.cy.ts`)
+### Details view (`details.cy.ts`, 2 tests)
 - Details page renders for a seeded CR.
 - YAML tab renders an editor.
 
-### Actions & modals (`actions.cy.ts`)
+### Actions & modals (`actions.cy.ts`, 5 tests)
 Each action opens a modal and mutates the CR.
 - **Pause** writes `spec.pauseRequests`.
 - **Unpause** clears pause requests.
@@ -79,11 +79,11 @@ Each action opens a modal and mutates the CR.
 - **Edit** navigates to the pre-filled edit page.
 - **Delete** removes the CR from the cluster and the list.
 
-### Real remediation (opt-in) (`remediation.cy.ts`)
+### Real remediation (opt-in) (`remediation.cy.ts`, 2 tests)
 Requires the NHC + SNR operators running and a node made unhealthy. CI and
 the one-shot runner use `prepare-remediation.sh` to create the NHC, stop kubelet
-on one kind worker, and wait for a **Remediating** status. Gated behind
-`CYPRESS_RUN_REMEDIATION=true`.
+on one kind worker, and wait for a **Remediating** status. The default runner
+excludes this spec unless `CYPRESS_RUN_REMEDIATION=true`
 - UI shows a **Remediating** status for an unhealthy node.
 - Details page links to the created remediation resource.
 
@@ -193,7 +193,8 @@ The suite needs these three things running:
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `CYPRESS_BASE_URL` | `http://localhost:9000` | console URL Cypress drives |
-| `CYPRESS_KUBECTL` | `kubectl` | CLI used for cluster seeding/asserts (set to `oc` on OCP) |
+| `CYPRESS_KUBECTL` | `kubectl` | CLI used by Cypress for cluster seeding/asserts (set to `oc` on OCP) |
+| `KUBECTL` | `kubectl` | CLI used by the setup scripts and Cypress pre-run (set to `oc` on OCP) |
 | `CYPRESS_RUN_REMEDIATION` | `false` | enable the remediation suite |
 | `CONSOLE_IMAGE` | `quay.io/openshift/origin-console:latest` | console bridge image |
 | `CONSOLE_PORT` | `9000` | console port |
@@ -267,9 +268,16 @@ OpenShift monitoring stack, so you use the **repo's own** `start-console.sh`
 
 **1. Prepare the cluster**
 
-- Install the **Node Health Check Operator** from OperatorHub.
-- Optionally install **Self Node Remediation** so the remediation-template
-  dropdown (create-form suite) has selectable options.
+The NodeHealthCheck CRD is required for every spec. Cypress checks for the
+required CRDs before each spec and installs any missing definitions. It can
+also be prepared manually with:
+
+```bash
+KUBECTL=oc ./e2e/scripts/install-operators.sh
+```
+
+Self Node Remediation is optional for the UI suites. Install it if you want the
+remediation-template dropdown to contain real template instances;
 
 **2. Terminal 1 — serve the plugin on :9001**
 
@@ -290,8 +298,7 @@ Uses podman by default. To force Docker, set the runtime:
 CONTAINER_RUNTIME=docker npm run start-console
 ```
 
-Open <http://localhost:9000> and confirm the plugin loads under
-**Compute → NodeHealthChecks**.
+Open <http://localhost:9000> and confirm the plugin loads under **Compute → NodeHealthChecks**. The plugin is served locally and loaded by this console bridge.
 
 **4. Terminal 3 — Cypress, pointed at `oc`**
 
@@ -301,8 +308,8 @@ export CYPRESS_KUBECTL=oc
 export CYPRESS_BASE_URL=http://localhost:9000
 
 npm run e2e:open
-# or headless — UI suites are all safe on a live cluster; remediation self-skips
-# unless CYPRESS_RUN_REMEDIATION=true:
+# or headless — UI suites are all safe on a live cluster. The default runner
+# excludes the real-remediation spec unless CYPRESS_RUN_REMEDIATION=true:
 npm run e2e:run
 ```
 

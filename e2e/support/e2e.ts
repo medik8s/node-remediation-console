@@ -20,6 +20,33 @@ Cypress.on("uncaught:exception", (err) => {
   return !benign.some((msg) => err.message.includes(msg));
 });
 
+// Ensure required CRDs exist before any spec runs.
+before(() => {
+  const kubectl = Cypress.env("KUBECTL") || "kubectl";
+  cy.logStep(`Ensuring e2e CRDs with ${kubectl}`);
+  cy.exec(`KUBECTL="${kubectl}" MODE=crd ./scripts/install-operators.sh`, {
+    failOnNonZeroExit: false,
+    timeout: 300000,
+  }).then((res) => {
+    res.stdout
+      .trim()
+      .split("\n")
+      .filter(Boolean)
+      .forEach((line) => cy.logStep(`Prerequisite installer: ${line}`));
+    expect(
+      res.code,
+      `Failed to install missing e2e CRDs.
+${res.stderr}`
+    ).to.equal(0);
+  });
+});
+
+// Show which test is starting so long-running setup and page loads are easier
+// to follow in terminal output.
+beforeEach(() => {
+  cy.logStep(`Starting test: ${Cypress.currentTest.titlePath.join(" > ")}`);
+});
+
 // Remove only NodeHealthChecks owned by the standard UI fixtures. The
 // real-remediation fixture is intentionally excluded.
 afterEach(() => {

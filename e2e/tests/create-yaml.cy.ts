@@ -14,8 +14,10 @@ import { routes, selectors } from "../support/selectors";
  */
 describe("YAML view", () => {
   it("switches to YAML view and shows an editor", () => {
+    cy.logStep("Loading the create page");
     cy.visit(routes.create);
     cy.waitForConsole();
+    cy.logStep("Switching to YAML view");
     cy.contains("button, label", /YAML view/i).click({ force: true });
     cy.get(selectors.yamlEditor, { timeout: 60000 }).should("exist");
   });

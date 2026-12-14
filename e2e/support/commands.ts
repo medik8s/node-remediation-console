@@ -27,20 +27,25 @@ declare global {
       deleteTestNhc(): Chainable<Cypress.Exec>;
       /** Assert the console plugin finished loading (no generic error page). */
       waitForConsole(): void;
+      /** Log a high-level test step to the Cypress and terminal output. */
+      logStep(message: string): Chainable<void>;
     }
   }
 }
 
 Cypress.Commands.add("kubectl", (args: string) => {
+  cy.logStep(`${kubectl()} ${args}`);
   return cy.exec(`${kubectl()} ${args}`, { failOnNonZeroExit: false });
 });
 
 Cypress.Commands.add("applyFixture", (fixture: string) => {
   const path = `fixtures/${fixture}`;
+  cy.logStep(`Applying fixture ${path}`);
   return cy.exec(`${kubectl()} apply -f ${path}`);
 });
 
 Cypress.Commands.add("deleteNhc", (name: string) => {
+  cy.logStep(`Deleting NodeHealthCheck ${name}`);
   return cy.exec(
     `${kubectl()} delete nodehealthcheck ${name} --ignore-not-found`,
     { failOnNonZeroExit: false }
@@ -48,13 +53,24 @@ Cypress.Commands.add("deleteNhc", (name: string) => {
 });
 
 Cypress.Commands.add("deleteTestNhc", () => {
+  cy.logStep("Deleting test-owned NodeHealthChecks");
   return cy.exec(
     `${kubectl()} delete nodehealthcheck --selector node-remediation-console-e2e=true --ignore-not-found`,
     { failOnNonZeroExit: false }
   );
 });
 
+Cypress.Commands.add("logStep", (message: string) => {
+  Cypress.log({
+    name: "step",
+    displayName: "STEP",
+    message,
+  });
+  return cy.task("log", message);
+});
+
 Cypress.Commands.add("waitForConsole", () => {
+  cy.logStep("Waiting for the OpenShift console and plugin page to load");
   // Wait for the console application shell and its page title.
   cy.get("main, [role='main']", { timeout: 60000 }).should("be.visible");
   cy.title({ timeout: 60000 }).should("not.be.empty");
@@ -63,6 +79,7 @@ Cypress.Commands.add("waitForConsole", () => {
   cy.contains(/Oh no! Something went wrong|Page Not Found|404/i).should(
     "not.exist"
   );
+  cy.logStep("Console and plugin page loaded");
 });
 
 export {};

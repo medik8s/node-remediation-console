@@ -18,6 +18,7 @@ describe("List view", () => {
   });
 
   it("renders a seeded NodeHealthCheck as a table row", () => {
+    cy.logStep("Seeding and loading a single NodeHealthCheck");
     cy.applyFixture("nhc-basic.yaml");
     cy.visit(routes.list);
     cy.waitForConsole();
@@ -25,6 +26,7 @@ describe("List view", () => {
   });
 
   it("renders multiple NodeHealthChecks", () => {
+    cy.logStep("Seeding multiple NodeHealthChecks");
     cy.applyFixture("nhc-basic.yaml");
     cy.applyFixture("nhc-escalating.yaml");
     cy.visit(routes.list);
@@ -34,6 +36,7 @@ describe("List view", () => {
   });
 
   it("renders the spec-derived Remediator column", () => {
+    cy.logStep("Checking the Remediator column");
     cy.applyFixture("nhc-basic.yaml");
     cy.visit(routes.list);
     cy.waitForConsole();
@@ -42,6 +45,7 @@ describe("List view", () => {
   });
 
   it("exposes row actions via the kebab menu", () => {
+    cy.logStep("Opening the row action menu");
     cy.applyFixture("nhc-basic.yaml");
     cy.visit(routes.list);
     cy.waitForConsole();
