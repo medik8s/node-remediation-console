@@ -92,8 +92,8 @@
     "formik": "2.2.9",
     "fuzzysearch": "^1.0.3",
     "i18next": "^21.8.14",
-    "js-yaml": "4.1.0",
-    "lodash-es": "4.17.21",
+    "js-yaml": "4.3.2",
+    "lodash-es": "4.18.0",
     "react-linkify": "^1.0.0-alpha",
     "react-tagsinput": "^3.19.0",
     "semver": "^7.5.2",
@@ -102,5 +102,9 @@
   "engines": {
     "node": ">=22.x"
   },
-  "packageManager": "yarn@1.22.22"
+  "packageManager": "yarn@1.22.22",
+  "resolutions": {
+    "linkify-it": "5.0.2",
+    "lodash": "4.18.0"
+  }
 }
