@@ -1,5 +1,5 @@
 FROM registry.access.redhat.com/ubi9/nodejs-22:latest AS builder
-ARG VERSION=0.0.1
+ARG VERSION=5.8.1
 USER root
 
 COPY . /opt/app-root/src
