@@ -23,7 +23,7 @@ jobs:
           password: ${{ secrets.QUAY_PASSWORD }}
           registry: quay.io
 
-      - name: Build and push version 0.0.1 with latest image tag
+      - name: Build and push version 5.9.0 with latest image tag
         if: ${{ github.ref_type != 'tag' }}
         run: make docker-build docker-push
 
