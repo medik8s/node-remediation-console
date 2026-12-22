@@ -1,7 +1,7 @@
 # SHELL defines bash so all the inline scripts here will work as expected.
 SHELL := /bin/bash
 
-DEFAULT_VERSION := 0.0.1
+DEFAULT_VERSION := 5.9.0
 VERSION ?= $(DEFAULT_VERSION)
 export VERSION
 
