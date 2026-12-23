@@ -30,4 +30,4 @@ jobs:
       - name: Build and push with version from tag
         if: ${{ github.ref_type == 'tag' }}
         # remove leading 'v' from tag!
-        run: export VERSION=$(echo $GITHUB_REF_NAME | sed 's/v//') && make docker-build docker-push
+        run: export VERSION=$(echo $GITHUB_REF_NAME | sed 's/v//') && make docker-build docker-push IMAGE_TAG=v$VERSION
